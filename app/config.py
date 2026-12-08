@@ -31,7 +31,7 @@ class Settings:
     request_timeout: float
 
     @classmethod
-    def from_env(cls, env_file: Path | None = None) -> "Settings":
+    def from_env(cls, env_file: Path | None = None) -> Settings:
         load_env_file(env_file or BASE_DIR / ".env")
         return cls(
             llm_provider=os.environ.get("LLM_PROVIDER", "gemini").strip().lower(),

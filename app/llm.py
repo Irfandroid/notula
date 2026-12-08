@@ -56,7 +56,7 @@ class GeminiLLM(LLMClient):
                     time.sleep(1.5)
                     continue
                 raise LLMError(f"Gemini request failed ({exc.response.status_code}).") from exc
-            except (httpx.HTTPError, json.JSONDecodeError, ValueError) as exc:
+            except (httpx.HTTPError, json.JSONDecodeError, TypeError, ValueError) as exc:
                 if attempt == 0:
                     time.sleep(1.5)
                     continue
@@ -88,7 +88,7 @@ class OllamaLLM(LLMClient):
             if not text:
                 raise LLMError("Ollama returned an empty response.")
             return _parse_json(text)
-        except httpx.HTTPError as exc:
+        except (httpx.HTTPError, TypeError, json.JSONDecodeError) as exc:
             raise LLMError(f"Ollama request failed: {exc}") from exc
 
 
@@ -106,11 +106,10 @@ def _parse_json(text: str) -> dict[str, Any]:
     cleaned = text.strip()
     if cleaned.startswith("```"):
         cleaned = cleaned.split("\n", 1)[-1]
-        if cleaned.endswith("```"):
-            cleaned = cleaned[:-3]
+        cleaned = cleaned.removesuffix("```")
     value = json.loads(cleaned)
     if not isinstance(value, dict):
-        raise ValueError("Expected a JSON object.")
+        raise TypeError("Expected a JSON object.")
     return value
 
 

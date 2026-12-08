@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-import time
 import json
+import time
 
 from .llm import LLMClient
 from .markdown import render_markdown
