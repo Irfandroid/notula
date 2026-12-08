@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>Notula — minutes you can defend</title>
+    <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/static/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/static/fonts/spline-sans-mono.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body data-provider="{{ provider }}" data-provider-ready="{{ 'true' if provider_ready else 'false' }}">
+    <svg class="sprite" aria-hidden="true" focusable="false">
+      <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6.3 6.3l2.8 2.8M14.9 14.9l2.8 2.8M17.7 6.3l-2.8 2.8M9.1 14.9l-2.8 2.8"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><path d="M8 8h11v11H8z"/><path d="M5 16V5h11"/></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 3 20h18L12 4Z"/><path d="M12 9v5M12 17h.01"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+      <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5M9 12h6M9 16h6"/></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h13M13 7l5 5-5 5"/></symbol>
+    </svg>
+
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Notula home">
+        <span class="brand-mark">N</span>
+        <span class="brand-word">Notula</span>
+      </a>
+      <p class="topbar-tagline">Meetings in. Accountable minutes out.</p>
+      <div class="topbar-right">
+        <div class="provider" id="provider-status">
+          <span class="pulse" aria-hidden="true"></span>
+          <span id="provider-label">{{ provider }}</span>
+          <span id="provider-model">{{ model }}</span>
+        </div>
+        <button class="text-button" type="button" id="method-button">Method</button>
+      </div>
+    </header>
+
+    <main class="page">
+      <section class="intro" aria-labelledby="page-title">
+        <h1 id="page-title">Turn a messy meeting into minutes you can defend.</h1>
+        <p class="lede">Notula reads one transcript, pulls out decisions and actions, and attaches the exact sentence behind every claim. No owner or deadline is invented. You review before you share.</p>
+      </section>
+
+      <div class="workspace">
+        <section class="input-panel" aria-labelledby="input-title">
+          <div class="panel-head">
+            <span class="panel-number">01</span>
+            <h2 id="input-title">Transcript</h2>
+            <button class="text-button on-dark" type="button" id="sample-button">Load sample</button>
+          </div>
+          <label class="sr-only" for="transcript">Meeting transcript</label>
+          <textarea id="transcript" spellcheck="false" maxlength="20000" placeholder="Paste the meeting transcript or your rough notes here.&#10;&#10;Example:&#10;[09:02] Rina: We need to decide whether the portal ships before the June billing cycle.&#10;[09:03] Adi: Engineering can finish SSO by May 24, but invoice history needs another week."></textarea>
+          <div class="input-meta">
+            <span id="char-count">0 characters</span>
+            <span>Ctrl / ⌘ + Enter to run</span>
+          </div>
+          <button class="generate-button" type="button" id="generate-button">
+            <svg aria-hidden="true"><use href="#i-spark"></use></svg>
+            <span id="generate-label">Generate minutes</span>
+            <svg class="arrow" aria-hidden="true"><use href="#i-arrow"></use></svg>
+          </button>
+          <p class="privacy-note">The transcript is sent to <strong>{{ provider }}</strong> for this run. Do not paste secrets or personal data you cannot share.</p>
+        </section>
+
+        <section class="output-panel" aria-labelledby="output-title">
+          <div class="panel-head output-head">
+            <span class="panel-number">02</span>
+            <h2 id="output-title">Minutes</h2>
+            <button class="copy-button" type="button" id="copy-button" hidden>
+              <svg aria-hidden="true"><use href="#i-copy"></use></svg>
+              Copy Markdown
+            </button>
+          </div>
+
+          <div class="empty-state" id="empty-state">
+            <h2>Nothing to review yet.</h2>
+            <p>Paste a transcript and run Notula. A good result leaves you with three things:</p>
+            <ol class="steps">
+              <li><span>01</span><div><strong>Decisions</strong><p>What the room actually agreed to, with the sentence that proves it.</p></div></li>
+              <li><span>02</span><div><strong>Actions</strong><p>Who owns what, and when, only when the transcript says so.</p></div></li>
+              <li><span>03</span><div><strong>Open questions</strong><p>The loose ends that still need a human answer.</p></div></li>
+            </ol>
+          </div>
+
+          <div class="loading-state" id="loading-state" hidden aria-live="polite">
+            <div class="loading-line" aria-hidden="true"></div>
+            <h2>Finding decisions, owners, and loose ends.</h2>
+            <p>Every claim will be checked against the transcript before it appears.</p>
+          </div>
+
+          <div class="error-state" id="error-state" hidden role="alert">
+            <svg aria-hidden="true"><use href="#i-alert"></use></svg>
+            <div>
+              <h2>The minutes did not come back clean.</h2>
+              <p id="error-message"></p>
+              <button class="text-button" type="button" id="retry-button">Try again</button>
+            </div>
+          </div>
+
+          <article class="minutes" id="minutes" hidden>
+            <header class="minutes-head">
+              <p class="minutes-meta" id="minutes-meta">—</p>
+              <h1 id="minutes-title">—</h1>
+              <p class="minutes-summary" id="minutes-summary">—</p>
+            </header>
+
+            <section class="minutes-section">
+              <div class="section-head"><span>01</span><h2>Decisions</h2><small id="decision-count">0</small></div>
+              <ol class="decision-list" id="decision-list"></ol>
+            </section>
+
+            <section class="minutes-section">
+              <div class="section-head"><span>02</span><h2>Action items</h2><small id="action-count">0</small></div>
+              <ul class="action-list" id="action-list"></ul>
+            </section>
+
+            <section class="minutes-section">
+              <div class="section-head"><span>03</span><h2>Open questions</h2><small id="question-count">0</small></div>
+              <ol class="question-list" id="question-list"></ol>
+            </section>
+
+            <section class="warnings" id="warnings" hidden aria-labelledby="warnings-title">
+              <div class="warnings-head"><svg aria-hidden="true"><use href="#i-alert"></use></svg><h2 id="warnings-title">Review notes</h2></div>
+              <ul id="warning-list"></ul>
+            </section>
+
+            <footer class="minutes-foot">
+              <p><strong id="confidence">—</strong> model confidence. Draft only: check the quotes and edit before sharing.</p>
+              <button class="text-button" type="button" id="copy-button-bottom">
+                <svg aria-hidden="true"><use href="#i-copy"></use></svg>
+                Copy Markdown
+              </button>
+            </footer>
+          </article>
+        </section>
+      </div>
+    </main>
+
+    <footer class="page-foot">
+      <span>Notula · a small, inspectable LLM tool</span>
+      <span>No accounts · no stored transcripts · human review required</span>
+    </footer>
+
+    <div class="modal-backdrop" id="method-modal" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="method-title">
+        <header class="modal-head">
+          <div><p class="eyebrow">Method</p><h2 id="method-title">How Notula earns the draft</h2></div>
+          <button class="icon-button" type="button" id="close-method" aria-label="Close"><svg aria-hidden="true"><use href="#i-x"></use></svg></button>
+        </header>
+        <div class="method-body">
+          <div class="method-row"><span>01</span><div><h3>Read the transcript as data</h3><p>The transcript is wrapped and marked untrusted. Instruction-like text is flagged, not obeyed.</p></div></div>
+          <div class="method-row"><span>02</span><div><h3>Require a quote</h3><p>Every decision and action item must carry an exact substring of the transcript. A claim without one is rejected and retried.</p></div></div>
+          <div class="method-row"><span>03</span><div><h3>Validate the human facts</h3><p>An owner must appear in the transcript. A deadline must be stated. If either is missing, Notula clears it and tells you why.</p></div></div>
+          <div class="method-row"><span>04</span><div><h3>Leave the decision to you</h3><p>Notula is stateless and does not send anything. You review the evidence, edit the Markdown, and decide what to share.</p></div></div>
+        </div>
+        <p class="modal-foot">No database, no accounts, no transcript storage. The only external call is the model provider.</p>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+    <script src="/static/app.js" type="module"></script>
+  </body>
+</html>
